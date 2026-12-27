@@ -37,7 +37,7 @@
     <li>Unit tests: 221 files and 1,864 tests passed, including mocked CLI entry-point read/write and permission-denial coverage.</li>
     <li>End-to-end tests: 147 passed.</li>
   </ul>
-  <p>The complete local quality gate passed before the final mocked entry-point tests. Those final tests, the production build and focused lint passed; CI will run the full suite on this update. The previous branch CI passed build, lint, React Doctor, unit tests and E2E. Its audit job failed on dependency advisories: 32 findings (5 low, 16 moderate, 9 high and 2 critical). The findings are present in the dependency graph and need a separate remediation pass.</p>
+  <p>Branch CI on the final CLI code commit passed production build, ESLint, React Doctor, all 221 unit-test files (1,864 tests) and all 147 E2E tests. The dependency audit is the only failed check: 32 findings (5 low, 16 moderate, 9 high and 2 critical). These dependency findings need a separate remediation pass.</p>
 
   <h2>Acceptance gaps</h2>
   <ul>

@@ -35,5 +35,5 @@ Tasks below record current delivery status. Checked items have implementation an
 - [x] T020 Add a tested, localised warning to the app save flow about other sessions' changes being overwritten.
 - [x] T021 Assess browser credentials against static-app security constraints; retain user OAuth in the browser and keep service-account credentials on the bot host.
 - [x] T022 Update canonical behaviour specs, version, changelog and CLI installation guide.
-- [ ] T023 Confirm the complete quality gate and branch CI after the final mocked CLI entry-point tests.
+- [x] T023 Confirm the complete quality gate and branch CI after the final mocked CLI entry-point tests. Build, lint, React Doctor, 221 unit-test files (1,864 tests), and 147 E2E tests passed; the dependency audit failed on 32 findings (5 low, 16 moderate, 9 high, 2 critical).
 - [x] T024 Refresh the HTML summary after final checks and update the existing draft PR.
