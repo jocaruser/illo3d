@@ -10,7 +10,7 @@ CLI writes call shared services and use the authenticated service-account email 
 
 1. No disposable Google shop acceptance run is recorded. Service-account permissions, live batch semantics, spreadsheet quotas and recovery inspection after an ambiguous response still need verification before production installation.
 2. There is no stale-snapshot protection. The app warning and CLI docs require coordinated writes; they cannot prevent a concurrent last-save-wins overwrite.
-3. Full CLI process integration with a live Google auth client is not exercised locally. The command parser, domain dispatcher, service-account actor, transports, snapshot reads and persistence outcomes have isolated tests.
+3. Google authentication is tested with a mocked service-account client through the CLI process entry point. The real Google auth library and API have not been accepted against a disposable live shop.
 
 These are environment/acceptance gaps, not missing entity command implementations. Do not claim production acceptance until a disposable-shop test covers the remote API behaviours.
 

@@ -12,8 +12,22 @@ import { saveShop } from './saveShop'
 import type { CrudCommand } from './executeCommand'
 import { APP_VERSION } from '@/Config/version'
 
+interface CliAuth {
+  getCredentials(): Promise<{ client_email?: string | null }>
+  getClient(): Promise<{ getAccessToken(): Promise<{ token?: string | null }> }>
+}
+
+export interface CliDependencies {
+  createAuth?: (keyFile: string, scopes: string[]) => CliAuth
+  fetcher?: (url: string, init?: RequestInit) => Promise<Response>
+}
+
 /** CLI process boundary: credentials and shop data stay out of error output. */
-export async function run(argv: string[], env: Record<string, string | undefined> = process.env): Promise<number> {
+export async function run(
+  argv: string[],
+  env: Record<string, string | undefined> = process.env,
+  dependencies: CliDependencies = {},
+): Promise<number> {
   try {
     if (argv[0] === '--help' || argv[0] === '-h') {
       process.stdout.write(`${HELP}\n`)
@@ -27,10 +41,11 @@ export async function run(argv: string[], env: Record<string, string | undefined
     const folderId = env.ILLO3D_SHOP_FOLDER_ID
     const keyFile = env.GOOGLE_APPLICATION_CREDENTIALS
     if (!keyFile) throw new Error('Set GOOGLE_APPLICATION_CREDENTIALS')
-    const auth = new GoogleAuth({ keyFile, scopes: [
+    const scopes = [
       'https://www.googleapis.com/auth/drive.readonly',
       'https://www.googleapis.com/auth/spreadsheets',
-    ] })
+    ]
+    const auth = dependencies.createAuth?.(keyFile, scopes) ?? new GoogleAuth({ keyFile, scopes })
     const client = await auth.getClient()
     const credentials = {
       getCredentials: () => auth.getCredentials(),
@@ -42,7 +57,7 @@ export async function run(argv: string[], env: Record<string, string | undefined
       return 0
     }
     if (!folderId) throw new Error('Set ILLO3D_SHOP_FOLDER_ID')
-    const transport = new GoogleTransport(credentials)
+    const transport = new GoogleTransport(credentials, dependencies.fetcher)
     const drive = new GoogleDriveGateway(transport)
     const sheets = new GoogleSheetsGateway(transport)
     const shop = await openShop(folderId, drive, sheets)

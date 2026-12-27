@@ -34,10 +34,10 @@
     <li>Production build: passed (962 modules; existing large chunk warning remains).</li>
     <li>ESLint: passed.</li>
     <li>React Doctor: passed, 100/100.</li>
-    <li>Unit tests: 221 files and 1,862 tests passed.</li>
+    <li>Unit tests: 221 files and 1,864 tests passed, including mocked CLI entry-point read/write and permission-denial coverage.</li>
     <li>End-to-end tests: 147 passed.</li>
   </ul>
-  <p>Branch CI passed build, lint, React Doctor, unit tests and E2E. Its audit job failed on dependency advisories: 32 findings (5 low, 16 moderate, 9 high and 2 critical). The findings are present in the dependency graph and need a separate remediation pass.</p>
+  <p>The complete local quality gate passed before the final mocked entry-point tests. Those final tests, the production build and focused lint passed; CI will run the full suite on this update. The previous branch CI passed build, lint, React Doctor, unit tests and E2E. Its audit job failed on dependency advisories: 32 findings (5 low, 16 moderate, 9 high and 2 critical). The findings are present in the dependency graph and need a separate remediation pass.</p>
 
   <h2>Acceptance gaps</h2>
   <ul>

@@ -12,7 +12,7 @@ Tasks below record current delivery status. Checked items have implementation an
 
 ## US1: Unattended authenticated shop access
 
-- [ ] T006 Add full entry-point integration coverage for authenticated Drive reads/writes; help/version and pre-auth parse failures are tested, and the executable is installed through the package bin.
+- [x] T006 Cover the CLI entry point with mocked service-account Google Drive/Sheets reads and writes; verify audit attribution and denied-read exit behaviour.
 - [x] T007 Implement secure service-account token retrieval and derive the audit actor from the account email.
 - [x] T008 Test and implement shop metadata, version and workbook structure validation without touching production data.
 - [x] T009 Test and implement isolated snapshot save with explicit `not_saved`/`outcome_unknown` reporting; real API recovery validation remains open.
@@ -27,7 +27,7 @@ Tasks below record current delivery status. Checked items have implementation an
 - [x] T015 Implement purchase recording and inventory/lot/transaction operations while preserving linked finance and stock behaviour.
 - [x] T016 Implement tag, link and note operations, preserving mentions and duplicate-link behaviour.
 - [x] T017 Validate CLI references and supported ISO dates; real historical dates remain allowed.
-- [ ] T018 Add mocked Google integration tests for credential expiry, permissions, timeouts, retries and save failures.
+- [x] T018 Cover refreshed per-request tokens, denied reads, network interruption outcomes and the no-automatic-retry behavior in mocked Google transport/CLI tests.
 
 ## US3: Shared improvements and delivery
 
@@ -35,5 +35,5 @@ Tasks below record current delivery status. Checked items have implementation an
 - [x] T020 Add a tested, localised warning to the app save flow about other sessions' changes being overwritten.
 - [x] T021 Assess browser credentials against static-app security constraints; retain user OAuth in the browser and keep service-account credentials on the bot host.
 - [x] T022 Update canonical behaviour specs, version, changelog and CLI installation guide.
-- [x] T023 Confirm the complete local quality gate and inspect branch CI: build, lint, React Doctor, unit tests and E2E pass; the dependency audit fails on 32 findings.
+- [ ] T023 Confirm the complete quality gate and branch CI after the final mocked CLI entry-point tests.
 - [x] T024 Refresh the HTML summary after final checks and update the existing draft PR.

@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parseCommand, run } from '@/Cli/main'
+import { SHEET_HEADERS, SHEET_NAMES, type SheetName } from '@/Config/schema'
 
 describe('CLI command parsing', () => {
   it('prints help and version without requiring Drive credentials', async () => {
@@ -74,5 +75,87 @@ describe('CLI command parsing', () => {
       .toThrow('conflicts')
     expect(() => parseCommand(['clients', 'update', 'CL1', '--unknown-field', 'x']))
       .toThrow('Unsupported field')
+  })
+})
+
+describe('CLI Google Drive entry point', () => {
+  const env = {
+    GOOGLE_APPLICATION_CREDENTIALS: '/secrets/coco.json',
+    ILLO3D_SHOP_FOLDER_ID: 'shop-folder',
+  }
+
+  function fakeGoogle() {
+    const calls: { url: string; init?: RequestInit }[] = []
+    const fetcher = vi.fn(async (url: string, init?: RequestInit): Promise<Response> => {
+      calls.push({ url, init })
+      const parsed = new URL(url)
+      if (parsed.pathname === '/drive/v3/files' && parsed.searchParams.has('q')) {
+        return new Response(JSON.stringify({ files: [{ id: 'metadata-file' }] }))
+      }
+      if (parsed.pathname === '/drive/v3/files/metadata-file') {
+        return new Response(JSON.stringify({
+          app: 'illo3d', version: '3.0.0', spreadsheetId: 'shop-book',
+          createdAt: '2026-01-01', createdBy: 'owner@example.test',
+        }))
+      }
+      if (parsed.pathname === '/drive/v3/files/shop-folder') {
+        return new Response(JSON.stringify({ name: 'Coco shop' }))
+      }
+      if (parsed.pathname === '/v4/spreadsheets/shop-book') {
+        return new Response(JSON.stringify({ sheets: SHEET_NAMES.map((name, sheetId) => ({
+          properties: { title: name, sheetId, gridProperties: { rowCount: 100, columnCount: 30 } },
+        })) }))
+      }
+      if (parsed.pathname.startsWith('/v4/spreadsheets/shop-book/values/')) {
+        const range = decodeURIComponent(parsed.pathname.split('/values/')[1] ?? '')
+        const match = /^'([^']+)'!A:ZZ$/.exec(range)
+        const sheet = match?.[1] as SheetName | undefined
+        if (!sheet || !SHEET_NAMES.includes(sheet)) return new Response(null, { status: 404 })
+        return new Response(JSON.stringify({ values: [SHEET_HEADERS[sheet]] }))
+      }
+      if (parsed.pathname === '/v4/spreadsheets/shop-book:batchUpdate') {
+        return new Response(JSON.stringify({ spreadsheetId: 'shop-book' }))
+      }
+      return new Response(null, { status: 404 })
+    })
+    const createAuth = vi.fn(() => ({
+      getCredentials: async () => ({ client_email: 'coco-bot@example.test' }),
+      getClient: async () => ({ getAccessToken: async () => ({ token: 'service-account-token' }) }),
+    }))
+    return { calls, fetcher, createAuth }
+  }
+
+  it('authenticates, reads the Google shop, attributes audit rows to the bot and saves a client', async () => {
+    const google = fakeGoogle()
+    const exitCode = await run(['clients', 'create', '--name', 'Coco client'], env, google)
+    const save = google.calls.find(({ url, init }) => url.includes(':batchUpdate') && init?.method === 'POST')
+    const authorizationHeaders = google.calls.map(({ init }) => new Headers(init?.headers).get('Authorization'))
+
+    expect(exitCode).toBe(0)
+    expect(google.createAuth).toHaveBeenCalledWith('/secrets/coco.json', expect.any(Array))
+    expect(authorizationHeaders).toContain('Bearer service-account-token')
+    expect(google.fetcher.mock.calls.some(([url]) => url.includes('/drive/v3/files?'))).toBe(true)
+    expect(save).toBeDefined()
+    expect(String(save?.init?.body)).toContain('coco-bot@example.test')
+    expect(google.fetcher).toHaveBeenCalledTimes(16)
+  })
+
+  it('returns a read error and never attempts a batch write when Sheets denies access', async () => {
+    const google = fakeGoogle()
+    google.fetcher.mockImplementation(async (url: string): Promise<Response> => {
+      if (url.includes('/values/')) return new Response(null, { status: 403 })
+      return (await fakeGoogle().fetcher(url))
+    })
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+    const error = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    try {
+      const exitCode = await run(['clients', 'list'], env, google)
+      expect(exitCode).toBe(2)
+      expect(google.fetcher.mock.calls.some(([url]) => url.includes(':batchUpdate'))).toBe(false)
+      expect(error.mock.calls.flat().join(' ')).toContain('Google Sheets read failed (403)')
+    } finally {
+      write.mockRestore()
+      error.mockRestore()
+    }
   })
 })
