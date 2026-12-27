@@ -1,32 +1,66 @@
-### Requirement: Supported CLI mutations use shared domain rules
+### Requirement: The command-line tool SHALL identify the bot in shop audit history
+The CLI SHALL use the configured Google service-account identity as the actor for every audit record and SHALL keep credentials out of arguments and output.
 
-The command-line interface MUST execute supported mutations through shared domain services and MUST persist their audit records with the corresponding workbook changes.
+#### Scenario: Bot performs a supported mutation
+- **WHEN** a configured service account performs a shop mutation
+- **THEN** the resulting audit entry names that service account
 
-#### Scenario: Completing a job with optional income
+#### Scenario: Operator checks bot identity
+- **WHEN** an operator runs `auth status`
+- **THEN** the CLI returns the authenticated account email without exposing credentials
 
+#### Scenario: Operator inspects a shop
+- **WHEN** an operator runs `shop inspect`
+- **THEN** the CLI validates metadata and workbook structure without changing shop data
+
+### Requirement: The CLI SHALL expose supported shop records and mutations
+The CLI SHALL provide JSON list/get access for supported persisted records and semantic create/update/lifecycle operations for clients, jobs, pieces, piece material lines, inventory, lots, transactions, notes and tags. Purchases SHALL be recorded through the purchase operation so their expense, stock changes and lots remain linked. Tag links SHALL be created and removed through explicit link operations. Audit access SHALL be read-only.
+
+#### Scenario: Operator lists records
+- **WHEN** an operator lists a resource
+- **THEN** active rows are returned by default and archived/deleted rows are included only with the explicit all option
+
+#### Scenario: Operator patches a record
+- **WHEN** an operator updates selected fields
+- **THEN** omitted fields retain their current values and explicit clear options clear only supported fields
+
+#### Scenario: Operator submits unsupported input
+- **WHEN** a command contains an unknown field, unsupported action, invalid value or missing reference
+- **THEN** the CLI rejects it before changing the workbook snapshot
+
+### Requirement: CLI operations SHALL preserve domain triggers
+The CLI SHALL call shared services so validation, audit records, cascades and transaction/inventory effects match the app.
+
+#### Scenario: Job enters the paid status
 - **WHEN** an operator sets a job to paid
-- **THEN** the CLI creates an income transaction only when the explicit income option is supplied
+- **THEN** pricing completeness is checked and a linked income transaction is created only when explicitly requested
 
-#### Scenario: Changing piece status with optional stock effects
+#### Scenario: Piece enters or leaves a consuming status
+- **WHEN** a piece moves to done or failed
+- **THEN** material lines and units are required, and stock changes only when the matching explicit option is supplied
 
-- **WHEN** an operator changes a piece status
-- **THEN** stock is decremented or restored only when the corresponding explicit option is supplied
+#### Scenario: Purchase adds inventory
+- **WHEN** an operator records inventory purchase lines
+- **THEN** the expense, inventory quantity changes and linked lots are created together
 
-#### Scenario: Attributing an unattended change
+#### Scenario: Operator enters a historical date
+- **WHEN** a transaction or due date is a real ISO calendar date in the past
+- **THEN** the date is accepted
 
-- **WHEN** the service account performs a supported mutation
-- **THEN** the audit record names the authenticated service-account email
+### Requirement: A CLI mutation SHALL persist before successful exit
+The CLI SHALL load a fresh workbook snapshot for each invocation and SHALL persist each changed sheet's complete current snapshot with audit changes before reporting success.
 
-#### Scenario: An interrupted save has an uncertain result
+#### Scenario: Mutation succeeds
+- **WHEN** the Google Sheets API confirms the save
+- **THEN** the command reports saved and exits successfully
 
-- **WHEN** the spreadsheet write fails without a definitive response
-- **THEN** the CLI reports an unknown outcome and does not retry the mutation automatically
+#### Scenario: Save result is ambiguous
+- **WHEN** a request may have reached Google Sheets but no definitive response is received
+- **THEN** the command reports an unknown outcome and does not retry automatically
 
-### Requirement: The app warns about concurrent sessions
+### Requirement: The app SHALL warn about other editing sessions
+The app SHALL warn that a save from one session can overwrite another session's changes.
 
-The app MUST warn users that saving from one session can overwrite changes made in another session.
-
-#### Scenario: Reviewing changes before saving
-
+#### Scenario: User reviews changes before saving
 - **WHEN** a user opens the save review
-- **THEN** the app warns that saving can overwrite another session's changes and asks users to coordinate edits.
+- **THEN** the app asks users to coordinate edits across sessions

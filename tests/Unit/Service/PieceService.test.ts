@@ -23,6 +23,13 @@ describe('createPiece', () => {
     expect(em.pieces.find('P3')?.price).toBe(5)
   })
 
+  it('accepts positive integer units on create', () => {
+    const { em, service } = makeService()
+    const result = service.createPiece({ jobId: 'J1', name: 'Set of parts', units: 3 })
+    expect(result.ok).toBe(true)
+    expect(em.pieces.find('P1')?.units).toBe(3)
+  })
+
   it('allows omitting the price', () => {
     const { service } = makeService()
     const result = service.createPiece({ jobId: 'J1', name: 'Free' })
@@ -132,6 +139,25 @@ describe('createPieceItem', () => {
       error: 'pieces.validation.quantityPositive',
     })
     expect(service.createPieceItem({ pieceId: 'P1', inventoryId: 'INV1', quantity: NaN })).toEqual({
+      ok: false,
+      error: 'pieces.validation.quantityPositive',
+    })
+  })
+})
+
+describe('updatePieceItem', () => {
+  it('updates line fields, preserves omitted values, and rejects duplicate active inventory', () => {
+    const { em, tabs, service } = makeService()
+    tabs.seed('piece_items', { id: 'PI1', piece_id: 'P1', inventory_id: 'INV1', quantity: '2' })
+    tabs.seed('piece_items', { id: 'PI2', piece_id: 'P1', inventory_id: 'INV2', quantity: '3' })
+
+    expect(service.updatePieceItem('PI1', { quantity: 0.5 })).toMatchObject({ ok: true })
+    expect(em.pieceItems.find('PI1')).toMatchObject({ inventoryId: 'INV1', quantity: 0.5 })
+    expect(service.updatePieceItem('PI1', { inventoryId: 'INV2' })).toEqual({
+      ok: false,
+      error: 'pieces.validation.duplicateInventory',
+    })
+    expect(service.updatePieceItem('PI1', { quantity: 0 })).toEqual({
       ok: false,
       error: 'pieces.validation.quantityPositive',
     })

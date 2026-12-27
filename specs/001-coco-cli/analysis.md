@@ -1,23 +1,24 @@
 # Cross-artifact analysis
 
-## Critical findings
+## Implementation status
 
-The requested feature is not complete and must remain a draft:
+The requested local CLI surface is implemented for Google Drive shops. It exposes list/get for supported persisted records; clients, jobs, pieces, piece material lines, inventory, lots, transactions, notes and tags have semantic CRUD/lifecycle operations as described in `data-model.md`. Purchases are recorded through the purchase operation so the linked expense, inventory changes and lots remain together. Tag links are created/removed through tag operations or their own create/delete commands. Audit is read-only.
 
-1. FR-003 asks for CRUD across the existing business entities. The implementation currently supports only client creation, job status changes and piece status changes. The remaining contract table is aspirational and must not be read as shipped functionality.
-2. No live disposable-shop acceptance test verifies Google service-account permissions, batch semantics or persisted audit actors. Do not deploy this CLI against the production shop until that verification and the missing operations are complete.
-3. The first CLI release has no protection against stale concurrent snapshots. The app warning and documentation require coordination but cannot prevent overwrites.
+CLI writes call shared services and use the authenticated service-account email as the audit actor. Validation preserves app rules for job payment, material consumption, purchases, note mentions, tag de-duplication, lifecycle cascades and zero piece prices. Partial updates preserve omitted values; explicit clear options distinguish an empty string from omission. Real historical ISO dates are accepted; impossible calendar dates are rejected.
 
-These are delivery blockers for the user's full scope, not reasons to conceal or skip automated checks. The current branch is a reviewable foundation only.
+## Remaining integration risk
 
-## Coverage and remaining risks
+1. No disposable Google shop acceptance run is recorded. Service-account permissions, live batch semantics, spreadsheet quotas and recovery inspection after an ambiguous response still need verification before production installation.
+2. There is no stale-snapshot protection. The app warning and CLI docs require coordinated writes; they cannot prevent a concurrent last-save-wins overwrite.
+3. Full CLI process integration with a live Google auth client is not exercised locally. The command parser, domain dispatcher, service-account actor, transports, snapshot reads and persistence outcomes have isolated tests.
 
-- FR-001 and FR-004 have a mocked service-account actor path, but no live acceptance evidence.
-- FR-003 is not met; operation-specific validation and behaviour tests remain implementation work, including UI-only material-line writes and missing service methods.
-- FR-007 is covered: the warning describes last-save-wins and does not claim conflict prevention.
-- FR-008: zero piece prices are already accepted in the service; the reported user-visible failure remains unconfirmed.
-- FR-010: persistent browser credentials were evaluated against the current static-app design. No server key should be exposed to the browser; app browser login remains user OAuth.
-- FR-006 has an explicit CI CLI test step; branch checks still need results.
-- The save batch clears stale cell values, but API semantics, large-sheet limits and unknown outcomes still need a disposable-shop test.
+These are environment/acceptance gaps, not missing entity command implementations. Do not claim production acceptance until a disposable-shop test covers the remote API behaviours.
 
-The repository's test and Spec Kit gates still apply: each behaviour needs a failing test before implementation, and all checks must be reported accurately. The HTML report currently records test results only through its timestamp; refresh it before PR creation.
+## App parity and source review
+
+- The save review warns about overwriting another session.
+- Piece zero prices are valid in the shared service and the UI has a regression test for entering zero. Job totals remain derived from piece prices.
+- Browser authentication remains the static app's user OAuth flow. Service-account keys stay on the bot host.
+- The CLI reads all schema sheets per invocation and writes the full snapshot of changed sheets with audit rows in one Sheets batch. It does not write only changed rows.
+
+The updated `quickstart.md`, `contracts/cli.md`, `data-model.md` and canonical feature spec agree on the supported command surface and last-save-wins behaviour.

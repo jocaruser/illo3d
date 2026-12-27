@@ -61,6 +61,34 @@ describe('addTagToEntity', () => {
   })
 })
 
+describe('tag CRUD', () => {
+  it('creates, renames, and deletes an unlinked tag through audited operations', () => {
+    const { em, tabs, service } = makeService()
+    const created = service.createTag('  vip client  ')
+    expect(created.ok && created.tag.name).toBe('Vip Client')
+    expect(service.updateTag('TG1', 'Priority')).toMatchObject({ ok: true })
+    expect(service.deleteTag('TG1')).toMatchObject({ ok: true })
+    expect(em.tags.find('TG1')?.isDeleted()).toBe(true)
+    expect(auditTrail(tabs)).toEqual(['tag/create/TG1', 'tag/update/TG1', 'tag/delete/TG1'])
+  })
+
+  it('rejects deleting a tag that still has active links', () => {
+    const { service, tabs } = makeService()
+    service.addTagToEntity('client', 'CL1', 'Vip')
+    expect(service.deleteTag('TG1')).toEqual({ ok: false, error: 'tag.hasActiveLinks' })
+    expect(auditTrail(tabs)).toEqual(['tag/create/TG1', 'tag_link/create/TL1'])
+  })
+
+  it('archives and restores an unlinked tag as an individually scoped lifecycle', () => {
+    const { em, service } = makeService()
+    service.createTag('Seasonal')
+    expect(service.archiveTag('TG1')).toMatchObject({ ok: true })
+    expect(em.tags.find('TG1')?.isArchived()).toBe(true)
+    expect(service.restoreTag('TG1')).toMatchObject({ ok: true })
+    expect(em.tags.find('TG1')?.isActive()).toBe(true)
+  })
+})
+
 describe('removeTagFromEntity', () => {
   it('hard-deletes the matching link only', () => {
     const { em, service, tabs } = makeService()
@@ -76,6 +104,19 @@ describe('removeTagFromEntity', () => {
     const { service, tabs } = makeService()
     service.removeTagFromEntity('client', 'CL1', 'TG9')
     expect(auditTrail(tabs)).toEqual([])
+  })
+})
+
+describe('linkExistingTag and removeTagLink', () => {
+  it('links an existing active tag and hard-deletes a specific link', () => {
+    const { em, tabs, service } = makeService()
+    tabs.seed('tags', { id: 'TG1', name: 'Vip' })
+    const linked = service.linkExistingTag('client', 'CL1', 'TG1')
+    expect(linked).toMatchObject({ ok: true, link: { tagId: 'TG1' } })
+    expect(em.tagLinks.find('TL1')?.tagId).toBe('TG1')
+    expect(service.removeTagLink('TL1')).toMatchObject({ ok: true })
+    expect(em.tagLinks.findAll()).toEqual([])
+    expect(auditTrail(tabs)).toEqual(['tag_link/create/TL1', 'tag_link/delete/TL1'])
   })
 })
 

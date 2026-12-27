@@ -128,6 +128,19 @@ describe('job cascade', () => {
   })
 })
 
+describe('piece lifecycle', () => {
+  it('archives or soft-deletes the piece and its material lines without changing stock', () => {
+    const { em, tabs, service } = seededTree()
+    service.archivePiece('P1')
+    expect(em.pieces.find('P1')?.isArchived()).toBe(true)
+    expect(em.pieceItems.find('PI1')?.isArchived()).toBe(true)
+    expect(auditTrail(tabs)).toEqual(['piece/archive/P1', 'piece_item/archive/PI1', 'piece_item/archive/PI2'])
+    service.softDeletePiece('P1')
+    expect(em.pieces.find('P1')?.isDeleted()).toBe(true)
+    expect(em.pieceItems.find('PI2')?.isDeleted()).toBe(true)
+  })
+})
+
 describe('inventory cascade', () => {
   function seededInventory() {
     const context = makeEm()

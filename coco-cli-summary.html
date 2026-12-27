@@ -8,36 +8,43 @@
   body { max-width: 860px; margin: 3rem auto; padding: 0 1.25rem }
   main { background: white; border: 1px solid #dce3e8; border-radius: 12px; padding: 2rem; box-shadow: 0 8px 28px #1424340d }
   h1, h2 { line-height: 1.2 } h1 { margin-top: 0 } code { background: #eef2f5; padding: .12rem .32rem; border-radius: 4px }
-  .status { padding: .75rem 1rem; border-left: 4px solid #b46b00; background: #fff7e8 }
+  .status { padding: .75rem 1rem; border-left: 4px solid #087443; background: #eaf8f0 }
   li { margin: .4rem 0 } footer { color: #586574; margin-top: 2rem; font-size: .9rem }
 </style>
 <main>
   <h1>Illo 3D Coco CLI</h1>
-  <p class="status"><strong>Draft implementation summary.</strong> The current command surface is a safe foundation and does not yet satisfy the requested full CRUD scope. Review the limitations before deployment.</p>
-  <h2>Implemented</h2>
+  <p class="status"><strong>Implementation complete for local review.</strong> The CLI is a Linux-oriented package command for an unattended bot using a Google service account. It is not yet accepted against a disposable live Google shop.</p>
+
+  <h2>What it supports</h2>
   <ul>
-    <li>Linux executable wiring with a dedicated Google service account and audit actor derived from its email.</li>
-    <li>Per-request access token retrieval, shop metadata and schema validation, and an isolated workbook snapshot.</li>
-    <li>Client creation, job status changes with opt-in income creation, and piece status changes with opt-in inventory effects through shared services.</li>
-    <li>Changed tabs and audit rows are sent in one Sheets batch. Saves clear stale cell values, preserve formatting, and report unknown outcomes without automatic retries.</li>
-    <li>The app save review warns about last-save-wins edits from another session. Piece price zero is covered in the UI regression test.</li>
+    <li>Authentication identity and read-only shop inspection, with the service-account email recorded as the audit actor for mutations.</li>
+    <li>JSON list/get, create/update, and lifecycle commands for clients, jobs, pieces, piece material lines, inventory, lots, transactions, notes, tags and tag links. Audit history is read-only.</li>
+    <li>Purchase recording as a semantic operation that creates its expense and inventory/lot effects together.</li>
+    <li>Job payment with explicit optional income creation; piece completion with explicit optional stock decrement or restoration.</li>
+    <li>Partial updates, explicit clear options, zero-valued piece prices, reference checks, and real ISO calendar date validation. Historical dates remain valid.</li>
+    <li>Shared app services for entity validation, audit, side effects and lifecycle cascades. The browser continues to use user OAuth; service-account credentials stay on the bot host.</li>
+    <li>A save warning in the web app about other sessions' changes.</li>
   </ul>
-  <h2>Verification</h2>
+
+  <h2>Persistence and concurrency</h2>
+  <p>Each CLI invocation reads the workbook schema and complete <code>A:ZZ</code> content of every schema sheet into an isolated in-memory snapshot. Mutations save the complete snapshot for each changed sheet and audit rows in one Sheets batch. A command has persisted before it exits; there is no deferred commit. This uses last-save-wins semantics, so coordinate web and bot edits and do not run mutations at the same time. An ambiguous network result is reported as unknown and is not retried automatically.</p>
+
+  <h2>Local verification</h2>
   <ul>
-    <li>Full unit suite on the Linux Docker/Make environment: 220 files and 1,832 tests passed.</li>
-    <li>End-to-end suite: 147 tests passed.</li>
-    <li>Production build and lint passed.</li>
-    <li>React Doctor passed with 100/100 across 526 files.</li>
-    <li>CI's existing full unit-test job includes the CLI tests.</li>
+    <li>Production build: passed (962 modules; existing large chunk warning remains).</li>
+    <li>ESLint: passed.</li>
+    <li>React Doctor: passed, 100/100.</li>
+    <li>Unit tests: 221 files and 1,862 tests passed.</li>
+    <li>End-to-end tests: 147 passed.</li>
   </ul>
-  <h2>Known limitations</h2>
+  <p>CI runs lint, build, React Doctor, the complete unit suite and end-to-end suite. The audit job failed on the previous pushed commit because of dependency advisories: 32 findings (5 low, 16 moderate, 9 high and 2 critical). CI will rerun when this implementation is pushed.</p>
+
+  <h2>Acceptance gaps</h2>
   <ul>
-    <li>Commands do not yet provide CRUD for every entity, material-line operations, client/job update, read/list, or archive/delete lifecycle operations.</li>
-    <li>No disposable Google shop acceptance run is recorded. Do not point this build at the production shop until the remaining CLI scope and real API semantics are reviewed.</li>
-    <li>Concurrent app and CLI edits remain last-save-wins. Coordinate writes.</li>
-    <li>Service-account keys must remain on the bot host and outside the browser app and repository.</li>
+    <li>No live write/read acceptance test was run against a disposable Google Drive shop. Verify service-account sharing, batch semantics and ambiguous-response recovery before production use.</li>
+    <li>The workbook has no stale-snapshot check. The app warning explains the risk but cannot prevent an overwrite from concurrent sessions.</li>
+    <li>Dependency audit findings are pre-existing CI blockers and need a separate dependency remediation pass.</li>
   </ul>
-  <p>Install notes and supported commands are in <code>specs/001-coco-cli/quickstart.md</code>.</p>
-  <footer>Generated for the Illo 3D draft pull request. CI will run again on the pushed branch.</footer>
+  <footer>See the repository's Coco CLI quickstart, command contract, data model and feature spec for the complete supported surface and validation rules.</footer>
 </main>
 </html>

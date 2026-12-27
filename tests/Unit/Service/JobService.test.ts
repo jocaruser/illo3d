@@ -75,6 +75,15 @@ describe('createJob', () => {
       error: 'jobs.validation.required',
     })
   })
+
+  it('accepts valid historical due dates and rejects impossible ISO dates', () => {
+    const { service, tabs } = makeService()
+    expect(service.createJob({ clientId: 'CL1', description: 'Old job', dueDate: '2020-02-29' }).ok).toBe(true)
+    expect(service.createJob({ clientId: 'CL1', description: 'Bad date', dueDate: '2025-02-29' })).toEqual({
+      ok: false, error: 'jobs.validation.dueDateInvalid',
+    })
+    expect(auditTrail(tabs)).toEqual(['job/create/J1'])
+  })
 })
 
 describe('updateJob', () => {

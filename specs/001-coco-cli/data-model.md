@@ -1,25 +1,26 @@
-# Existing entity rules and proposed CLI coverage
+# Entity behaviour and CLI operation map
 
-This inventory reflects the inspected source at the start of planning. It is not yet a claim that the CLI implements these operations.
+This is the current code-backed rule inventory. CLI writes go through the shared services. The CLI rejects inactive or missing foreign-key references before mutation. Historical dates are valid when they are real ISO calendar dates.
 
-| Entity or operation | Existing behaviour and constraints | CLI/shared-service work |
+| Entity | Current rules and side effects | CLI surface |
 | --- | --- | --- |
-| Clients | Create/update requires a nonblank name. Archive/delete cascades to notes, tag links and jobs. Restore does not cascade. | Expose read/create/update/lifecycle through shared services; test omitted optional fields carefully because current update replaces them with empty strings. |
-| Jobs | Create/update requires client ID and description. Paid/cancelled require all counting pieces priced. Entering paid may create a linked income transaction. | Expose operations and explicit transaction choice. Validate references and dates at shared boundaries where required; current service does not check client existence or due-date validity. |
-| Pieces | Price may be zero, must be finite and nonnegative. Units, when set, must be positive integers. Entering done/failed requires material lines and valid units; optional stock deduction checks shortages. Returning to pending can optionally restore stock. | Expose explicit status options and preserve side effects. Add reference validation where appropriate. |
-| Piece material lines | Creation requires an inventory ID and positive quantity and rejects duplicate active inventory lines. Delete is soft. Quantity and inventory edits currently live in the UI and save directly through repositories. | Extract reusable update operations and tests before exposing them through CLI. Existing create does not verify referenced piece or inventory existence. |
-| Inventory | Current quantity is finite and nonnegative and rounded to two decimals. Thresholds are nonnegative integers. Colour is blank or a six-digit hex value. Archive/delete cascades to active lots; restore is individual. | Expose supported changes through services and assess missing create/update/lifecycle operations. |
-| Purchases and lots | A purchase creates an expense; inventory purchases also update/create inventory and create linked lots. Quantity and purchase line amount must be positive. Lot edit accepts positive quantity and nonnegative amount. | Preserve combined operation. Investigate how lot edits should relate to stock and transaction totals; current `updateLot` changes only the lot. |
-| Transactions | Job payment optionally creates income. Purchases create negative expenses. Expense amount edits require a negative finite value. | Inventory actual operations and avoid promising unsupported independent CRUD until shared rules are specified. Current amount edit does not alter linked lots. |
-| Tags and links | Adding a tag reuses a case-insensitive match or creates a title-cased tag; duplicate active links are avoided. Removing a tag from an entity physically removes the link. | Expose link/unlink and reads; define additional lifecycle behaviour before enabling arbitrary changes. |
-| Notes | Nonblank body and valid severity required; mentions are recalculated on create/update. Delete is soft. | Use shared note service and preserve mention extraction. |
-| Audit | Repository mutations append actor and snapshots; cascading operations can include parent context. | Inject bot identity derived from authenticated credentials; validate attribution and avoid an arbitrary actor flag. |
-| Saving | App hydrates an in-memory workbook; save writes all sheets. Concurrent sessions follow last-save-wins. Each Google sheet is cleared before replacement. | Warn and document coordination; design failure handling and recovery explicitly. |
+| Clients | Name is required; optional contact fields can be cleared. Archive/delete cascade to notes, tag links and jobs. Restore is individual. | List/get/create/partial update/archive/delete/restore. Omitted update fields remain unchanged. |
+| Jobs | Client and description are required. Due date is optional and must be a real ISO date when supplied. Paid/cancelled require complete pricing on counting pieces. Transitioning into paid can create linked income. | List/get/create/update/status/archive/delete/restore. Income creation requires `--create-income`. |
+| Pieces | Name and job are required. Price is optional, finite and nonnegative; zero is valid. Units are optional positive integers. Entering done/failed requires active material lines and valid units. Optional inventory decrement checks stock; returning to pending can optionally restore it. | List/get/create/update/status/archive/delete/restore. Status inventory effects require explicit options. |
+| Piece material lines | Piece, inventory and positive quantity are required. Duplicate active inventory lines on a piece are rejected. Line edits do not change stock. Delete is soft; archive/delete cascade with a piece or job. | List/get/create/update/archive/delete/restore. |
+| Inventory | Name and supported type are required. Current quantity is finite and nonnegative, rounded to two decimals. Alert thresholds are nonnegative integers. Colour is blank or `#RRGGBB`. | List/get/create/update/archive/delete/restore. Inventory purchases also increase quantity and create lots. |
+| Purchases | Creates a negative expense. Overhead amount is positive input. Inventory lines require positive quantity and amount; each line creates/updates inventory and creates a linked lot. | `purchases create`; updates to generated expense and lot are separate transactions/lot operations. |
+| Lots | Quantity is positive; amount is nonnegative. Editing a lot does not update stock or its linked expense. Archive/delete/restore do not change stock. | List/get/update/archive/delete/restore. Creation occurs only through a purchase so transaction and inventory links are established together. |
+| Transactions | Income amount is nonnegative; expense amount is strictly negative. Expense category must be supported. Date is a real ISO date; historical dates are allowed. Job and lot links are preserved by updates. Linked job income and expenses with active lots cannot be archived/deleted. | List/get/create/update/archive/delete/restore. Purchase inputs remain positive and the purchase service applies expense sign. |
+| Tags | Names are title-cased and unique case-insensitively. A tag with active links cannot be archived/deleted. Restore is individual. | List/get/create/update/archive/delete/restore; `tags add/remove` manages entity links by name/tag ID. |
+| Tag links | Links target active clients or jobs and active tags. Duplicate active links are idempotent. Removal is a hard delete, matching the existing repository. | List/get/create/delete. `tags add/remove` is the ergonomic alternative. |
+| Notes | Client/job body is nonblank, severity is supported, and mentions are recomputed from body on create/update. Delete is soft; archive/delete/restore are individually scoped. | List/get/create/update/archive/delete/restore. |
+| Audit entries | Appended by repositories/services with authenticated actor and snapshots. No mutation is exposed. | List/get only. |
 
-## Recommendations to investigate
+## Save behaviour
 
-1. Validate referenced records at service boundaries rather than relying solely on browser controls, including client IDs, piece IDs and inventory IDs.
-2. Extract material-line editing from UI into the shared piece service with parity tests for both interfaces.
-3. Clarify whether editing a lot or expense should update related stock or totals before introducing any new cascade.
-4. Check date syntax at boundaries while preserving legitimate historical dates; no blanket past-date ban has been established.
-5. Improve save failure reporting and recovery; a warning alone does not detect or prevent concurrent overwrites.
+Every command validates the shop and loads `A:ZZ` values for all schema sheets into one invocation-local snapshot. A mutation writes the complete resulting snapshot for each changed tab and audit changes in one Sheets batch. It does not write only changed rows. A definitive API rejection is `not_saved`; an ambiguous write is `outcome_unknown`, with no automatic retry. App and CLI writes are last-save-wins and must be coordinated.
+
+## App parity and open integration risk
+
+The app and CLI share CRUD and lifecycle services, including piece zero-price validation and partial-update semantics. A save warning reminds users to coordinate sessions but cannot detect stale snapshots. No production shop was used for acceptance testing; Google API permissions, quotas, large sheet behaviour and ambiguous write recovery still require a disposable shop test.

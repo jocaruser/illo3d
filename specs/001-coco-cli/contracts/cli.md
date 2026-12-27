@@ -1,65 +1,44 @@
-# CLI contract (draft)
+# CLI contract
 
-All commands operate on an explicitly configured shop and return JSON for automation. A successful command exits zero. Invalid input, authorisation failures and remote failures exit nonzero and return a structured error without credentials or raw sensitive request bodies.
+All commands emit JSON. Successful commands exit zero. Invalid input and known remote failures exit nonzero without returning credentials or raw sensitive request bodies. `--help` and `--version` do not require credentials.
 
-## Connection
+## Connection and reads
 
-- Configure a shop folder and an authorised bot identity through documented local configuration or environment variables.
-- `auth status` checks identity and access without revealing credentials.
-- `shop inspect` validates metadata, workbook version and structure without writing.
-- Each mutation reads a fresh snapshot and persists its result; document that coordinated editing remains necessary.
+- `GOOGLE_APPLICATION_CREDENTIALS` identifies a local service-account key. `ILLO3D_SHOP_FOLDER_ID` selects the shop folder.
+- `auth status` authenticates and returns the account email used for audit attribution. It does not need a shop folder.
+- `shop inspect` validates shop metadata and all schema sheets and returns the folder/workbook identifiers and sheet names without writing.
+- `RESOURCE list` returns active rows by default; `--all` includes archived and deleted rows. `RESOURCE get ID` returns one row, including inactive rows.
+- Audit entries are read-only.
 
-## Entity operations
+## Supported mutations
 
-The final command list must cover clients, jobs, pieces, material lines, inventory, lots, transactions, tags, tag links and notes. Command input must distinguish missing values from explicit zero and must reject unsupported fields or operations. Read, create, update and lifecycle commands must use shared business services. Side-effect choices must be explicit, including payment transaction creation and inventory consumption/restoration.
-
-## Audit and failures
-
-- Actor identity is established from the authenticated identity rather than a user-supplied label.
-- Cascades retain their parent audit context.
-- A mutation that does not reach remote persistence is not reported as saved.
-- A partial save is identified as such when known. Do not retry non-idempotent operations blindly; provide recovery guidance.
-- Destructive operations must have explicit arguments; noninteractive invocation must not wait for a hidden prompt.
-
-## Verification during implementation
-
-- Verify the concrete subcommands, accepted status transitions and entity-specific CRUD operations against the operation inventory and tests.
-- Test installation and versioning on a Linux host.
-- Concurrent-writer protection is not provided by the warning; do not present optimistic checks as atomic.
-
-## Proposed command grammar
-
-`illo3d --shop-folder FOLDER_ID COMMAND [OPTIONS]` uses a dedicated service-account credential supplied by `GOOGLE_APPLICATION_CREDENTIALS`; the account must have access to the shop folder and its metadata and spreadsheet. No credential is accepted as a command argument or echoed. `--help` and `--version` work without connecting.
-
-Every entity supports `list` and `get ID`, including immutable audit entries. The write surface is intentionally semantic:
-
-| Resource | Create and update | Removal and related operations |
+| Resource | Create/update | Lifecycle and related commands |
 | --- | --- | --- |
-| clients | `create` and `update` accept name, email, phone, notes, preferred contact, lead source and address | `archive`, `delete`, `restore`; archive/delete cascade through existing lifecycle service |
-| jobs | `create` and `update` accept client, description and due date; `status` accepts a valid status and an explicit income-transaction choice when entering paid | `archive`, `delete`, `restore` with existing cascades |
-| pieces | `create` and `update` accept job, name, optional nonnegative price and positive integer units; `status` requires explicit stock-consumption or restoration choice when relevant | `archive`, `delete`, `restore` preserve child-line lifecycle and any defined stock rules |
-| material lines | create and update piece/inventory/positive quantity via shared validation | soft delete; duplicate active material for a piece is rejected |
-| inventory | create and update name, type, quantity, thresholds and colour with service validation | archive, delete, restore with existing lot cascades |
-| purchases | `create` records an expense, optionally adding inventory lines and linked lots | Later edits to expenses and lots must retain existing documented behaviour; never silently add new financial cascades |
-| lots | `update` accepts positive quantity and nonnegative amount | lifecycle changes require explicit shared-service policy and tests |
-| transactions | create supported income/expense forms and update supported fields while enforcing amount sign and preserving references | lifecycle changes require explicit shared-service policy and tests |
-| tags and links | tag/link commands use case-insensitive existing-tag reuse and explicit entity selection | unlink uses existing hard-delete link behaviour; tag lifecycle operations require shared rules |
-| notes | create/update uses entity type, entity ID, body and severity, recalculating mentions | soft delete and restore through audited services |
-| audit | read-only | mutation is prohibited |
+| clients | create and partial update of name/contact fields | archive/delete cascade through existing client lifecycle; restore is individual |
+| jobs | create/update client, description and due date; status changes | paid status may create linked income with `--create-income`; archive/delete cascade; restore is individual |
+| pieces | create/update job, name, optional price and units | status transitions may explicitly consume/restore stock; archive/delete cascade to material lines; restore is individual |
+| piece-items | create/update piece, inventory and positive quantity | archive/delete are soft; restore is individual |
+| inventory | create/update name, type, quantity, thresholds and colour | archive/delete cascade to active lots; restore is individual |
+| purchases | record overhead expense or inventory purchase lines | no generic purchase update; edit generated lots/transactions separately |
+| lots | update quantity and amount | archive/delete/restore leave stock and expense unchanged; lot creation happens through a purchase |
+| transactions | create supported income/expense; update date, type, amount, category, concept, client and notes | standalone transactions can archive/delete/restore; job-linked income and transactions with active lots cannot archive/delete |
+| notes | create/update body and severity; mentions are recalculated | archive/delete/restore are individually scoped |
+| tags | create/update name; add/remove a client/job link | active links block tag archive/delete; restore is individual |
+| tag-links | create an active link to an existing tag/client/job | delete is a hard unlink; use `tags add/remove` for name-based operations |
 
-Unknown fields, invalid numeric values and nonexistent entity references fail before remote persistence. Optional fields omitted on an update preserve their current values; explicit null clears a clearable field. Dates must be real ISO calendar dates, and past transaction dates remain allowed. Operations unsupported by existing services require a shared service and tests before exposing them.
+Unsupported fields, actions, duplicate options, invalid numbers, missing records and invalid references fail before mutation. Omitted update values remain unchanged. `--clear-field` explicitly clears supported strings and optional price/units. Zero is a valid piece price, income amount, inventory quantity, and lot amount where domain rules permit it.
 
-## Save outcome contract
+## Domain rules
 
-The intended CLI writer submits all changed sheets, including audit entries, in one Google Sheets `spreadsheets.batchUpdate` request when within service limits. Do not retry after an ambiguous transport failure: return a nonzero `outcome_unknown` error instructing the operator to inspect the shop and audit history before retrying. Validation or authorisation failures that are known to precede a write return `not_saved`. A successful API response returns `saved`; none of these states claim protection against another writer. Explicitly test resizing, clearing old rows, string values, server rejection, network timeout and size limits. Verify batch semantics before relying on them.
+- A paid or cancelled job needs complete pricing on counting pieces. Paying creates one linked income transaction only when requested.
+- Done/failed pieces require material lines and valid units. Inventory deduction checks stock; only the explicit pending restoration option restores it.
+- Purchases use positive cost inputs and generate negative expenses. Inventory purchases also update/create inventory and linked lots.
+- Dates must be real ISO calendar dates. Historical dates are allowed; no blanket past-date ban exists.
+- A transaction's existing job/lot links are preserved during edits. Lot and expense edits do not implicitly adjust each other's totals or stock.
+- Client/job/inventory cascades, piece material-line cascades, note mentions, tag de-duplication and audit parent context use shared app services.
 
-## Additional lifecycle and relationship decisions
+## Persistence and failures
 
-- IDs, creation timestamps, audit records, computed mentions, status flags and foreign-key relationships are managed by operations; generic row writes are not exposed.
-- An update may alter a client contact field, job client/description/due date, piece name/price/units, material inventory/quantity, inventory name/type/quantity/thresholds/colour, lot quantity/amount, transaction date/category/concept/notes/amount, tag name, or note body/severity. Update preserves omitted fields, and zero is a value rather than an omitted field.
-- A transaction linked to a job or lot retains its links during edits. Changes to lot quantity/amount and expense amount match existing service behaviour: they do not silently change other totals or stock. The operator can perform those separate adjustments explicitly.
-- Archive and soft delete clients, jobs and inventory use existing cascades. Piece archive/delete cascade to its material lines without silently changing stock, consistent with job cascading. Restore clears only the selected record's lifecycle flags. Deleting a note or material line is soft; unlinking a tag uses the current hard-delete link operation.
-- For a transaction with active linked lots, or a tag with active links, lifecycle deletion is rejected until dependent records have been dealt with explicitly. Lot lifecycle changes leave stock unchanged and are documented. Audit history has no update or delete operation.
-- New standalone income uses a nonnegative amount and expense uses a strictly negative amount; purchases continue to use positive cost inputs and generate the negative expense. Unknown categories, impossible dates, absent references and invalid types fail before writing.
-- Create and update must not expose internal IDs and timestamps for assignment; list/get allow inspection of existing records. No automatically inferred purchase or stock side effects occur except in the documented purchase and status operations.
+Every command validates the shop and loads `A:ZZ` values for all schema sheets into a fresh in-memory snapshot. A mutation writes the complete resulting snapshot for each changed sheet and the audit changes in one Sheets `batchUpdate` request. It does not send only changed rows. A definitive API rejection is `not_saved`; an ambiguous request is `outcome_unknown`. The CLI does not retry ambiguous writes automatically.
 
+Each mutation persists before successful exit; no save bundle or later commit action exists. App and CLI writes are last-save-wins. Coordinate edits; neither the app warning nor this CLI contract claims conflict prevention.

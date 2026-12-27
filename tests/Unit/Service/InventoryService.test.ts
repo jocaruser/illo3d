@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { InventoryService } from '@/Service/InventoryService'
-import { makeEm } from './helpers'
+import { auditTrail, makeEm } from './helpers'
 
 function makeService() {
   const context = makeEm()
@@ -45,6 +45,27 @@ describe('updateQtyCurrent', () => {
       ok: false,
       error: 'inventoryDetail.notFound',
     })
+  })
+})
+
+describe('createInventoryItem and updateInventoryItem', () => {
+  it('creates validated inventory and applies a partial patch without losing omitted fields', () => {
+    const { em, service } = makeService()
+    const created = service.createInventoryItem({ name: 'PETG', type: 'filament', qtyCurrent: 0 })
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    expect(created.item.qtyCurrent).toBe(0)
+    expect(created.item.id).toBe('INV2')
+    const updated = service.updateInventoryItem('INV1', { colour: '#123456', qtyCurrent: 0 })
+    expect(updated.ok).toBe(true)
+    expect(em.inventory.find('INV1')).toMatchObject({ name: 'PLA', type: 'filament', qtyCurrent: 0, colour: '#123456' })
+  })
+
+  it('rejects invalid create and patch values without writing', () => {
+    const { service, tabs } = makeService()
+    expect(service.createInventoryItem({ name: ' ', type: 'filament' })).toMatchObject({ ok: false })
+    expect(service.updateInventoryItem('INV1', { qtyCurrent: -1 })).toMatchObject({ ok: false })
+    expect(auditTrail(tabs)).toEqual([])
   })
 })
 

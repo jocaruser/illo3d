@@ -37,6 +37,9 @@ export class PurchaseService {
     if (!(EXPENSE_CATEGORIES as readonly string[]).includes(input.category)) {
       return { ok: false, error: 'purchase.validation.required' }
     }
+    if (input.date !== undefined && input.date !== '' && !isIsoDay(input.date)) {
+      return { ok: false, error: 'transaction.dateInvalid' }
+    }
 
     if (!input.addToInventory) {
       const amount = input.amount
@@ -61,8 +64,11 @@ export class PurchaseService {
       if (line.mode === 'new' && line.name.trim() === '') {
         return { ok: false, error: 'purchase.validation.inventoryNameRequired' }
       }
-      if (line.mode === 'existing' && this.em.inventory.find(line.inventoryId) === null) {
-        return { ok: false, error: 'inventoryDetail.notFound' }
+      if (line.mode === 'existing') {
+        const item = this.em.inventory.find(line.inventoryId)
+        if (item === null || item.archived !== '' || item.deleted !== '') {
+          return { ok: false, error: 'inventoryDetail.notFound' }
+        }
       }
     }
 
@@ -78,7 +84,7 @@ export class PurchaseService {
     const notes = input.notes?.trim() ?? ''
     const transaction = new Transaction()
     transaction.id = this.em.transactions.nextId()
-    transaction.date = input.date ?? isoDay(this.em.clock)
+    transaction.date = input.date || isoDay(this.em.clock)
     transaction.type = 'expense'
     transaction.amount = -Math.abs(total)
     transaction.category = input.category
@@ -115,4 +121,10 @@ export class PurchaseService {
     lot.createdAt = isoInstant(this.em.clock)
     this.em.lots.save(lot)
   }
+}
+
+function isIsoDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }

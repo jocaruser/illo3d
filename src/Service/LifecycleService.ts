@@ -30,12 +30,28 @@ export class LifecycleService {
     this.setJobFlag(jobId, 'deleted', parent)
   }
 
+  archivePiece(pieceId: string, parent?: AuditParent): void {
+    this.setPieceFlag(pieceId, 'archived', parent)
+  }
+
+  softDeletePiece(pieceId: string, parent?: AuditParent): void {
+    this.setPieceFlag(pieceId, 'deleted', parent)
+  }
+
   archiveInventory(inventoryId: string): void {
     this.setInventoryFlag(inventoryId, 'archived')
   }
 
   softDeleteInventory(inventoryId: string): void {
     this.setInventoryFlag(inventoryId, 'deleted')
+  }
+
+  archiveLot(lotId: string): void {
+    this.setLotFlag(lotId, 'archived')
+  }
+
+  softDeleteLot(lotId: string): void {
+    this.setLotFlag(lotId, 'deleted')
   }
 
   restoreClient(clientId: string): void {
@@ -70,6 +86,14 @@ export class LifecycleService {
     this.em.inventory.save(item)
   }
 
+  restoreLot(lotId: string): void {
+    const lot = this.em.lots.find(lotId)
+    if (!lot) return
+    lot.archived = ''
+    lot.deleted = ''
+    this.em.lots.save(lot)
+  }
+
   private setClientFlag(clientId: string, flag: LifecycleFlag): void {
     const client = this.em.clients.find(clientId)
     if (!client || client[flag].toLowerCase() === 'true') return
@@ -88,18 +112,21 @@ export class LifecycleService {
     job[flag] = 'true'
     this.em.jobs.save(job, parent)
     const jobParent: AuditParent = { entityName: 'job', entityId: jobId }
-    for (const piece of this.em.pieces.findByJob(jobId)) {
-      if (piece[flag].toLowerCase() === 'true') continue
-      piece[flag] = 'true'
-      this.em.pieces.save(piece, jobParent)
-      const pieceParent: AuditParent = { entityName: 'piece', entityId: piece.id }
-      for (const item of this.em.pieceItems.findByPiece(piece.id)) {
-        if (item[flag].toLowerCase() === 'true') continue
-        item[flag] = 'true'
-        this.em.pieceItems.save(item, pieceParent)
-      }
-    }
+    for (const piece of this.em.pieces.findByJob(jobId)) this.setPieceFlag(piece.id, flag, jobParent)
     this.cascadeNotesAndTags('job', jobId, flag, jobParent)
+  }
+
+  private setPieceFlag(pieceId: string, flag: LifecycleFlag, parent?: AuditParent): void {
+    const piece = this.em.pieces.find(pieceId)
+    if (!piece || piece[flag].toLowerCase() === 'true') return
+    piece[flag] = 'true'
+    this.em.pieces.save(piece, parent)
+    const pieceParent: AuditParent = { entityName: 'piece', entityId: pieceId }
+    for (const item of this.em.pieceItems.findByPiece(pieceId)) {
+      if (item[flag].toLowerCase() === 'true') continue
+      item[flag] = 'true'
+      this.em.pieceItems.save(item, pieceParent)
+    }
   }
 
   private setInventoryFlag(inventoryId: string, flag: LifecycleFlag): void {
@@ -112,6 +139,13 @@ export class LifecycleService {
       lot[flag] = 'true'
       this.em.lots.save(lot, parent)
     }
+  }
+
+  private setLotFlag(lotId: string, flag: LifecycleFlag): void {
+    const lot = this.em.lots.find(lotId)
+    if (!lot || lot[flag].toLowerCase() === 'true') return
+    lot[flag] = 'true'
+    this.em.lots.save(lot)
   }
 
   private cascadeNotesAndTags(

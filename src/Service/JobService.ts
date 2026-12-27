@@ -22,6 +22,12 @@ export interface UpdateJobInput {
   dueDate?: string
 }
 
+export type JobPatchInput = {
+  clientId?: string
+  description?: string
+  dueDate?: string | null
+}
+
 export interface UpdateJobStatusOptions {
   createIncomeTransaction?: boolean
   incomeAmount?: number
@@ -61,6 +67,24 @@ export class JobService {
     job.clientId = input.clientId
     job.description = input.description.trim()
     job.dueDate = input.dueDate ?? ''
+    this.em.jobs.save(job)
+    return { ok: true, job }
+  }
+
+  /** Partial update used by automation; omitted fields stay unchanged, null clears a date. */
+  updateJobFields(id: string, input: JobPatchInput): JobResult {
+    const job = this.em.jobs.find(id)
+    if (job === null) return { ok: false, error: 'jobs.jobNotFound' }
+    const clientId = input.clientId ?? job.clientId
+    const description = input.description ?? job.description
+    if (clientId.trim() === '') return { ok: false, error: 'jobs.validation.clientRequired' }
+    if (description.trim() === '') return { ok: false, error: 'jobs.validation.required' }
+    if (input.dueDate !== undefined && input.dueDate !== null && input.dueDate !== '' && !isIsoDay(input.dueDate)) {
+      return { ok: false, error: 'jobs.validation.dueDateInvalid' }
+    }
+    job.clientId = clientId
+    job.description = description.trim()
+    if (input.dueDate !== undefined) job.dueDate = input.dueDate ?? ''
     this.em.jobs.save(job)
     return { ok: true, job }
   }
@@ -176,10 +200,19 @@ export class JobService {
   }
 }
 
-function validateJobInput(input: { clientId: string; description: string }): string | null {
+function validateJobInput(input: { clientId: string; description: string; dueDate?: string }): string | null {
   if (input.clientId.trim() === '') return 'jobs.validation.clientRequired'
   if (input.description.trim() === '') return 'jobs.validation.required'
+  if (input.dueDate !== undefined && input.dueDate !== '' && !isIsoDay(input.dueDate)) {
+    return 'jobs.validation.dueDateInvalid'
+  }
   return null
+}
+
+function isIsoDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00.000Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
 function kanbanDialogFor(from: JobStatus, target: JobStatus): KanbanDialog | null {
