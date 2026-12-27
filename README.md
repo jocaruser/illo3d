@@ -2,6 +2,10 @@
 
 illo3d is a **3D print shop management** web app: clients, jobs, money (transactions and expenses), and inventory. The UI is **React 18**, **TypeScript**, **Vite**, and **Tailwind CSS**, with **Zustand** for state over an in-memory workbook snapshot. Shops live in the user's own storage — Google Drive (Sheets) or a local folder of CSVs — behind swappable repository implementations. See `ARCHITECTURE.md` for the design.
 
+## Coco CLI (initial scope)
+
+A Linux command-line entry point for unattended Google service-account access is available in this branch. Installation, credentials, permissions, supported client/job/piece commands and limitations are documented in [the CLI quickstart](specs/001-coco-cli/quickstart.md). The [HTML implementation summary](coco-cli-summary.html) records verification and outstanding scope. This initial release does not provide complete CRUD for every entity.
+
 ## Development standards commitment
 
 Per the Aircury development standards, illo3d is an **internal tool in production**. The agreed level per dimension:

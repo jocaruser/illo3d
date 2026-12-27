@@ -739,6 +739,7 @@
   "savePreview": {
     "title": "Guardar cambios",
     "subtitle": "Revisa los cambios antes de enviarlos.",
+    "overwriteWarning": "Al guardar se pueden sobrescribir cambios realizados en otra sesión. Coordina las ediciones antes de guardar.",
     "breadcrumb": "Guardar",
     "sheetsNav": "Hojas",
     "sheetStatus": "{{label}}: {{status}}",

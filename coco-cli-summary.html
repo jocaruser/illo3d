@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illo 3D Coco CLI — implementation summary</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; color: #1d2733; background: #f3f6f8 }
+  body { max-width: 860px; margin: 3rem auto; padding: 0 1.25rem }
+  main { background: white; border: 1px solid #dce3e8; border-radius: 12px; padding: 2rem; box-shadow: 0 8px 28px #1424340d }
+  h1, h2 { line-height: 1.2 } h1 { margin-top: 0 } code { background: #eef2f5; padding: .12rem .32rem; border-radius: 4px }
+  .status { padding: .75rem 1rem; border-left: 4px solid #b46b00; background: #fff7e8 }
+  li { margin: .4rem 0 } footer { color: #586574; margin-top: 2rem; font-size: .9rem }
+</style>
+<main>
+  <h1>Illo 3D Coco CLI</h1>
+  <p class="status"><strong>Draft implementation summary.</strong> The current command surface is a safe foundation and does not yet satisfy the requested full CRUD scope. Review the limitations before deployment.</p>
+  <h2>Implemented</h2>
+  <ul>
+    <li>Linux executable wiring with a dedicated Google service account and audit actor derived from its email.</li>
+    <li>Per-request access token retrieval, shop metadata and schema validation, and an isolated workbook snapshot.</li>
+    <li>Client creation, job status changes with opt-in income creation, and piece status changes with opt-in inventory effects through shared services.</li>
+    <li>Changed tabs and audit rows are sent in one Sheets batch. Saves clear stale cell values, preserve formatting, and report unknown outcomes without automatic retries.</li>
+    <li>The app save review warns about last-save-wins edits from another session. Piece price zero is covered in the UI regression test.</li>
+  </ul>
+  <h2>Verification</h2>
+  <ul>
+    <li>Full unit suite on the Linux Docker/Make environment: 220 files and 1,832 tests passed.</li>
+    <li>End-to-end suite: 147 tests passed.</li>
+    <li>Production build and lint passed.</li>
+    <li>React Doctor passed with 100/100 across 526 files.</li>
+    <li>CI's existing full unit-test job includes the CLI tests.</li>
+  </ul>
+  <h2>Known limitations</h2>
+  <ul>
+    <li>Commands do not yet provide CRUD for every entity, material-line operations, client/job update, read/list, or archive/delete lifecycle operations.</li>
+    <li>No disposable Google shop acceptance run is recorded. Do not point this build at the production shop until the remaining CLI scope and real API semantics are reviewed.</li>
+    <li>Concurrent app and CLI edits remain last-save-wins. Coordinate writes.</li>
+    <li>Service-account keys must remain on the bot host and outside the browser app and repository.</li>
+  </ul>
+  <p>Install notes and supported commands are in <code>specs/001-coco-cli/quickstart.md</code>.</p>
+  <footer>Generated for the Illo 3D draft pull request. CI will run again on the pushed branch.</footer>
+</main>
+</html>

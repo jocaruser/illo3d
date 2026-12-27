@@ -131,6 +131,9 @@ export function SavePreviewPage() {
               </span>
             )}
           </p>
+          <p className="mt-1 text-sm text-text-muted">
+            {t('savePreview.overwriteWarning')}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
