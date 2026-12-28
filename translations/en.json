@@ -739,6 +739,7 @@
   "savePreview": {
     "title": "Save changes",
     "subtitle": "Review changes before submitting.",
+    "overwriteWarning": "Saving can overwrite changes made in another session. Coordinate edits before saving.",
     "breadcrumb": "Save",
     "sheetsNav": "Sheets",
     "sheetStatus": "{{label}}: {{status}}",

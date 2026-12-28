@@ -42,6 +42,15 @@ describe('overhead purchases', () => {
     expect(transaction?.date).toBe('2026-01-05')
   })
 
+  it('accepts a historical date and rejects an impossible date before writing', () => {
+    const { service, tabs } = makeService()
+    expect(service.recordPurchase({ category: 'other', addToInventory: false, amount: 1, date: '2020-02-29' }).ok).toBe(true)
+    expect(service.recordPurchase({ category: 'other', addToInventory: false, amount: 1, date: '2025-02-29' })).toEqual({
+      ok: false, error: 'transaction.dateInvalid',
+    })
+    expect(auditTrail(tabs)).toEqual(['transaction/create/T1'])
+  })
+
   it('rejects unknown categories and non-positive amounts', () => {
     const { service } = makeService()
     expect(
@@ -173,5 +182,18 @@ describe('inventory purchases', () => {
     expect(em.transactions.findAll()).toEqual([])
     expect(em.inventory.findAll()).toEqual([])
     expect(em.lots.findAll()).toEqual([])
+  })
+
+  it('cannot add purchased stock to an archived inventory item', () => {
+    const { em, service, tabs } = makeService()
+    tabs.seed('inventory', { id: 'INV1', type: 'consumable', name: 'Screws', qty_current: '10', archived: '2026-07-01' })
+    expect(service.recordPurchase({
+      category: 'consumable', addToInventory: true,
+      lines: [{ mode: 'existing', inventoryId: 'INV1', quantity: 5, amount: 3 }],
+    })).toEqual({ ok: false, error: 'inventoryDetail.notFound' })
+    expect(em.inventory.find('INV1')?.qtyCurrent).toBe(10)
+    expect(em.transactions.findAll()).toEqual([])
+    expect(em.lots.findAll()).toEqual([])
+    expect(auditTrail(tabs)).toEqual([])
   })
 })

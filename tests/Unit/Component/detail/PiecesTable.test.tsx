@@ -191,6 +191,18 @@ describe('PiecesTable', () => {
     expect(world.em.pieces.find('P2')?.price).toBe(9.5)
   })
 
+  it('allows a piece price to be changed to zero', async () => {
+    const user = userEvent.setup()
+    renderTable()
+
+    const price = screen.getByTestId('piece-price-P1')
+    await user.clear(price)
+    await user.type(price, '0')
+    await user.tab()
+
+    expect(world.em.pieces.find('P1')?.price).toBe(0)
+  })
+
   it('rejects a negative price', async () => {
     const user = userEvent.setup()
     renderTable()

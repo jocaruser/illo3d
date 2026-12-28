@@ -20,8 +20,8 @@ export type StructureValidationResult = { ok: true } | { ok: false; detail: stri
  */
 export class ShopValidationService {
   constructor(
-    private readonly folderRepo: FolderRepositoryInterface,
-    private readonly workbookRepo: WorkbookRepositoryInterface,
+    private readonly folderRepo: Pick<FolderRepositoryInterface, 'readMetadata' | 'getFolderName'>,
+    private readonly workbookRepo: Pick<WorkbookRepositoryInterface, 'getSheetNames' | 'getHeaderRow'>,
   ) {}
 
   async validateShopFolder(folderId: string): Promise<ShopValidationResult> {

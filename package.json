@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@9.15.0",
+  "bin": {
+    "illo3d": "bin/illo3d.mjs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -17,12 +20,14 @@
     "@heroicons/react": "^2.2.0",
     "@react-oauth/google": "^0.13.5",
     "fuse.js": "^7.5.0",
+    "google-auth-library": "^11.4.1",
     "i18next": "^24.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-i18next": "^15.1.2",
-    "react-router-dom": "^7.18.1",
+    "react-router-dom": "^7.18.5",
     "sonner": "^2.0.7",
+    "tsx": "^4.23.16",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
@@ -43,14 +48,14 @@
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^15.12.0",
     "google-drive-api-mock": "https://codeload.github.com/jocaruser/google-drive-api-mock/tar.gz/d93eca11a4e7f68354a21f214c960d575d5e539a",
-    "jsdom": "^25.0.1",
+    "jsdom": "^27.4.0",
     "postcss": "^8.5.19",
     "prettier": "^3.9.5",
     "react-doctor": "^0.7.7",
     "tailwindcss": "^3.4.15",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.64.0",
-    "vite": "^6.4.3",
+    "vite": "^6.4.6",
     "vitest": "^4.1.10"
   },
   "pnpm": {
@@ -58,12 +63,15 @@
       "brace-expansion@>=1.0.0 <1.1.18": ">=1.1.18 <2.0.0",
       "brace-expansion@>=5.0.0 <5.0.9": ">=5.0.9 <6.0.0",
       "browserslist@<4.28.7": ">=4.28.7",
+      "cross-spawn": "7.1.1",
       "fast-uri@>=3.0.0 <3.1.4": ">=3.1.4",
       "form-data@>=4.0.0 <4.0.6": ">=4.0.6",
       "js-yaml@>=4.0.0 <4.3.2": ">=4.3.2",
       "nanoid@>=3.0.0 <3.3.18": ">=3.3.18",
-      "react-router@>=7.0.0 <7.18.2": ">=7.18.2 <8.0.0",
-      "ws@>=8.0.0 <8.21.0": ">=8.21.0"
+      "react-router@>=7.0.0 <7.18.5": ">=7.18.5 <8.0.0",
+      "source-map-js": "1.2.2",
+      "ws@>=8.0.0 <8.23.0": ">=8.23.0 <9.0.0",
+      "zod": "4.6.6"
     }
   }
 }

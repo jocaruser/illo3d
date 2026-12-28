@@ -28,12 +28,20 @@ export class ClientService {
     return { ok: true, client }
   }
 
-  updateClient(id: string, input: ClientInput): ClientResult {
+  updateClient(id: string, input: Partial<ClientInput>): ClientResult {
     const client = this.em.clients.find(id)
     if (client === null) return { ok: false, error: 'clientDetail.notFound' }
-    const name = input.name.trim()
-    if (name === '') return { ok: false, error: 'clients.nameRequired' }
-    applyFields(client, { ...input, name })
+    if (input.name !== undefined) {
+      const name = input.name.trim()
+      if (name === '') return { ok: false, error: 'clients.nameRequired' }
+      client.name = name
+    }
+    if (input.email !== undefined) client.email = input.email
+    if (input.phone !== undefined) client.phone = input.phone
+    if (input.notes !== undefined) client.notes = input.notes
+    if (input.preferredContact !== undefined) client.preferredContact = input.preferredContact
+    if (input.leadSource !== undefined) client.leadSource = input.leadSource
+    if (input.address !== undefined) client.address = input.address
     this.em.clients.save(client)
     return { ok: true, client }
   }

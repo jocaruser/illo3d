@@ -97,3 +97,14 @@ describe('deleteNote', () => {
     expect(service.deleteNote('CN9')).toEqual({ ok: false, error: 'errors.actionFailed' })
   })
 })
+
+describe('restoreNote', () => {
+  it('restores a soft-deleted note without changing its content', () => {
+    const { em, tabs, service } = makeService()
+    tabs.seed('crm_notes', { id: 'CN1', entity_type: 'client', entity_id: 'CL1', body: 'Keep me', severity: 'info' })
+    service.deleteNote('CN1')
+    const restored = service.restoreNote('CN1')
+    expect(restored).toMatchObject({ ok: true })
+    expect(em.crmNotes.find('CN1')).toMatchObject({ deleted: '', body: 'Keep me' })
+  })
+})

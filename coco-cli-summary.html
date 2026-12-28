@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illo 3D Coco CLI — implementation summary</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; color: #1d2733; background: #f3f6f8 }
+  body { max-width: 860px; margin: 3rem auto; padding: 0 1.25rem }
+  main { background: white; border: 1px solid #dce3e8; border-radius: 12px; padding: 2rem; box-shadow: 0 8px 28px #1424340d }
+  h1, h2 { line-height: 1.2 } h1 { margin-top: 0 } code { background: #eef2f5; padding: .12rem .32rem; border-radius: 4px }
+  .status { padding: .75rem 1rem; border-left: 4px solid #087443; background: #eaf8f0 }
+  li { margin: .4rem 0 } footer { color: #586574; margin-top: 2rem; font-size: .9rem }
+</style>
+<main>
+  <h1>Illo 3D Coco CLI</h1>
+  <p class="status"><strong>Implementation complete for local review.</strong> The CLI is a Linux-oriented package command for an unattended bot using a Google service account. It is not yet accepted against a disposable live Google shop.</p>
+
+  <h2>What it supports</h2>
+  <ul>
+    <li>Authentication identity and read-only shop inspection, with the service-account email recorded as the audit actor for mutations.</li>
+    <li>JSON list/get, create/update, and lifecycle commands for clients, jobs, pieces, piece material lines, inventory, lots, transactions, notes, tags and tag links. Audit history is read-only.</li>
+    <li>Purchase recording as a semantic operation that creates its expense and inventory/lot effects together.</li>
+    <li>Job payment with explicit optional income creation; piece completion with explicit optional stock decrement or restoration.</li>
+    <li>Partial updates, explicit clear options, zero-valued piece prices, reference checks, and real ISO calendar date validation. Historical dates remain valid.</li>
+    <li>Shared app services for entity validation, audit, side effects and lifecycle cascades. The browser continues to use user OAuth; service-account credentials stay on the bot host.</li>
+    <li>A save warning in the web app about other sessions' changes.</li>
+  </ul>
+
+  <h2>Persistence and concurrency</h2>
+  <p>Each CLI invocation reads the workbook schema and complete <code>A:ZZ</code> content of every schema sheet into an isolated in-memory snapshot. Mutations save the complete snapshot for each changed sheet and audit rows in one Sheets batch. A command has persisted before it exits; there is no deferred commit. This uses last-save-wins semantics, so coordinate web and bot edits and do not run mutations at the same time. An ambiguous network result is reported as unknown and is not retried automatically.</p>
+
+  <h2>Local verification</h2>
+  <ul>
+    <li>Production build: passed (962 modules; existing large chunk warning remains).</li>
+    <li>ESLint: passed.</li>
+    <li>React Doctor: passed, 100/100.</li>
+    <li>Unit tests: 221 files and 1,864 tests passed, including mocked CLI entry-point read/write and permission-denial coverage.</li>
+    <li>End-to-end tests: 147 passed.</li>
+  </ul>
+  <p>Final branch CI with jsdom 27.4.0 passed production build, ESLint, React Doctor, all 221 unit-test files (1,864 tests), all 147 E2E tests and the high-severity dependency audit. Dependency remediation updated Vite, React Router and vulnerable transitive packages within their existing major versions, plus the test-only jsdom major needed for patched parse5 8.1.1. The audit now reports 17 lower-severity findings (4 low, 13 moderate) and no high or critical findings. An auto-merge job from an earlier push event failed because that event saw the PR as ready and attempted a merge method disabled by repository settings; the PR is now draft, and the workflow skips auto-merge for drafts.</p>
+
+  <h2>Acceptance gaps</h2>
+  <ul>
+    <li>No live write/read acceptance test was run against a disposable Google Drive shop. Verify service-account sharing, batch semantics and ambiguous-response recovery before production use.</li>
+    <li>The workbook has no stale-snapshot check. The app warning explains the risk but cannot prevent an overwrite from concurrent sessions.</li>
+    <li>Dependency audit findings are pre-existing CI blockers and need a separate dependency remediation pass.</li>
+  </ul>
+  <footer>See the repository's Coco CLI quickstart, command contract, data model and feature spec for the complete supported surface and validation rules.</footer>
+</main>
+</html>

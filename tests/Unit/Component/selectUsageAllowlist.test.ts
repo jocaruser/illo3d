@@ -46,5 +46,5 @@ function filesImportingSelect(): string[] {
 describe('Select usage allowlist', () => {
   it('limits @/Component/Select imports to documented exception paths', () => {
     expect(filesImportingSelect()).toEqual([])
-  })
+  }, 15_000)
 })

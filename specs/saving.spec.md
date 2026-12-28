@@ -113,8 +113,9 @@ Scenarios:
 ## Two places at once
 
 The same shop can be open in two tabs, or on two devices.
-The app does not notice:
-**the last save wins, silently**,
+The app does not detect conflicting edits:
+**the last save wins**,
 overwriting whatever was saved before it
 ([ADR-0013](decisions/ADR-0013-last-save-wins.md)).
+The save review warns that changes made in another session can be overwritten.
 One person, one place at a time is the intended way to work.

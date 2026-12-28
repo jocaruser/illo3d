@@ -71,6 +71,22 @@ describe('updateClient', () => {
     expect(auditTrail(tabs)).toEqual(['client/update/CL1'])
   })
 
+  it('preserves omitted optional fields while allowing an explicit clear', () => {
+    const { em, service, tabs } = makeService()
+    // A CLI patch updates one contact detail and must not blank the others.
+    tabs.seed('clients', { id: 'CL1', name: 'Existing', email: 'old@example.com', phone: '555-0100' })
+    const client = em.clients.find('CL1')
+    if (client === null) return
+    client.name = 'Existing'
+    client.email = 'old@example.com'
+    client.phone = '555-0100'
+    em.clients.save(client)
+
+    const result = service.updateClient('CL1', { email: '', phone: '555-0110' })
+    expect(result.ok).toBe(true)
+    expect(em.clients.find('CL1')).toMatchObject({ name: 'Existing', email: '', phone: '555-0110' })
+  })
+
   it('rejects unknown ids and blank names', () => {
     const { tabs, service } = makeService()
     tabs.seed('clients', { id: 'CL1', name: 'Kept' })

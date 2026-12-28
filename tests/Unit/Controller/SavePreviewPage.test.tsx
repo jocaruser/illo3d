@@ -94,6 +94,14 @@ describe('SavePreviewPage', () => {
     api.save.mockResolvedValue(true)
   })
 
+  it('warns that saving can overwrite changes made in another session', () => {
+    seedDirtyWorkbook()
+    mockService()
+    renderPage()
+
+    expect(screen.getByText(/saving can overwrite changes made in another session/i)).toBeInTheDocument()
+  })
+
   it('lists every sheet and opens the first changed one on its diff', () => {
     seedDirtyWorkbook()
     mockService()

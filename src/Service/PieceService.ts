@@ -7,6 +7,7 @@ export interface CreatePieceInput {
   jobId: string
   name: string
   price?: number
+  units?: number
 }
 
 export interface UpdatePieceInput {
@@ -15,10 +16,22 @@ export interface UpdatePieceInput {
   units?: number
 }
 
+export interface PiecePatchInput {
+  jobId?: string
+  name?: string
+  price?: number | null
+  units?: number | null
+}
+
 export interface CreatePieceItemInput {
   pieceId: string
   inventoryId: string
   quantity: number
+}
+
+export interface UpdatePieceItemInput {
+  inventoryId?: string
+  quantity?: number
 }
 
 export interface UpdatePieceStatusOptions {
@@ -62,12 +75,14 @@ export class PieceService {
     if (input.jobId.trim() === '') return { ok: false, error: 'pieces.validation.jobRequired' }
     if (input.name.trim() === '') return { ok: false, error: 'pieces.validation.nameRequired' }
     if (priceIsInvalid(input.price)) return { ok: false, error: 'jobs.validation.priceInvalid' }
+    if (unitsAreInvalid(input.units)) return { ok: false, error: 'pieces.statusNeedsUnits' }
     const piece = new Piece()
     piece.id = this.em.pieces.nextId()
     piece.jobId = input.jobId
     piece.name = input.name.trim()
     piece.status = 'pending'
     piece.price = input.price
+    piece.units = input.units
     piece.createdAt = isoInstant(this.em.clock)
     this.em.pieces.save(piece)
     return { ok: true, piece }
@@ -82,6 +97,28 @@ export class PieceService {
     piece.name = input.name.trim()
     piece.price = input.price
     piece.units = input.units
+    this.em.pieces.save(piece)
+    return { ok: true, piece }
+  }
+
+  /** Partial update used by automation; omitted values remain unchanged and null clears optionals. */
+  updatePieceFields(id: string, input: PiecePatchInput): PieceResult {
+    const piece = this.em.pieces.find(id)
+    if (piece === null) return { ok: false, error: 'errors.actionFailed' }
+    if (input.jobId !== undefined && input.jobId.trim() === '') {
+      return { ok: false, error: 'pieces.validation.jobRequired' }
+    }
+    if (input.name !== undefined && input.name.trim() === '') {
+      return { ok: false, error: 'pieces.validation.nameRequired' }
+    }
+    const price = input.price === null ? undefined : input.price ?? piece.price
+    const units = input.units === null ? undefined : input.units ?? piece.units
+    if (priceIsInvalid(price)) return { ok: false, error: 'jobs.validation.priceInvalid' }
+    if (unitsAreInvalid(units)) return { ok: false, error: 'pieces.statusNeedsUnits' }
+    if (input.name !== undefined) piece.name = input.name.trim()
+    if (input.jobId !== undefined) piece.jobId = input.jobId
+    if (input.price !== undefined) piece.price = price
+    if (input.units !== undefined) piece.units = units
     this.em.pieces.save(piece)
     return { ok: true, piece }
   }
@@ -110,6 +147,43 @@ export class PieceService {
     const item = this.em.pieceItems.find(id)
     if (item === null) return { ok: false, error: 'errors.actionFailed' }
     item.deleted = 'true'
+    this.em.pieceItems.save(item)
+    return { ok: true, item }
+  }
+
+  archivePieceItem(id: string): PieceItemResult {
+    const item = this.em.pieceItems.find(id)
+    if (item === null) return { ok: false, error: 'errors.actionFailed' }
+    item.archived = 'true'
+    this.em.pieceItems.save(item)
+    return { ok: true, item }
+  }
+
+  updatePieceItem(id: string, input: UpdatePieceItemInput): PieceItemResult {
+    const item = this.em.pieceItems.find(id)
+    if (item === null || !item.isActive()) return { ok: false, error: 'errors.actionFailed' }
+    const inventoryId = input.inventoryId ?? item.inventoryId
+    const quantity = input.quantity ?? item.quantity
+    if (inventoryId.trim() === '') {
+      return { ok: false, error: 'pieces.validation.inventoryRequired' }
+    }
+    if (quantity === undefined || !Number.isFinite(quantity) || quantity <= 0) {
+      return { ok: false, error: 'pieces.validation.quantityPositive' }
+    }
+    const duplicate = this.em.pieceItems.findActiveByPiece(item.pieceId)
+      .some((candidate) => candidate.id !== id && candidate.inventoryId === inventoryId)
+    if (duplicate) return { ok: false, error: 'pieces.validation.duplicateInventory' }
+    item.inventoryId = inventoryId
+    item.quantity = quantity
+    this.em.pieceItems.save(item)
+    return { ok: true, item }
+  }
+
+  restorePieceItem(id: string): PieceItemResult {
+    const item = this.em.pieceItems.find(id)
+    if (item === null) return { ok: false, error: 'errors.actionFailed' }
+    item.archived = ''
+    item.deleted = ''
     this.em.pieceItems.save(item)
     return { ok: true, item }
   }
