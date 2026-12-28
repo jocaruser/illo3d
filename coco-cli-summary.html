@@ -37,7 +37,7 @@
     <li>Unit tests: 221 files and 1,864 tests passed, including mocked CLI entry-point read/write and permission-denial coverage.</li>
     <li>End-to-end tests: 147 passed.</li>
   </ul>
-  <p>Branch CI on the CLI dependency update passed production build, ESLint, React Doctor, all 221 unit-test files (1,864 tests) and all 147 E2E tests. Dependency remediation updated Vite, React Router and vulnerable transitive packages within their existing major versions. The audit’s only remaining high finding was parse5 7.x through the dev-only jsdom 25 test dependency. After confirming jsdom 27.4.0 supports the project’s Node 25 runtime and switches to patched parse5 8.1.1, jsdom was upgraded. The current local full-tree audit passes its high-severity gate with 17 lower-severity findings (4 low, 13 moderate); branch CI is rerunning the full suite on this final test-environment change.</p>
+  <p>Final branch CI with jsdom 27.4.0 passed production build, ESLint, React Doctor, all 221 unit-test files (1,864 tests), all 147 E2E tests and the high-severity dependency audit. Dependency remediation updated Vite, React Router and vulnerable transitive packages within their existing major versions, plus the test-only jsdom major needed for patched parse5 8.1.1. The audit now reports 17 lower-severity findings (4 low, 13 moderate) and no high or critical findings. An auto-merge job from an earlier push event failed because that event saw the PR as ready and attempted a merge method disabled by repository settings; the PR is now draft, and the workflow skips auto-merge for drafts.</p>
 
   <h2>Acceptance gaps</h2>
   <ul>
