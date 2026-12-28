@@ -35,6 +35,6 @@ Tasks below record current delivery status. Checked items have implementation an
 - [x] T020 Add a tested, localised warning to the app save flow about other sessions' changes being overwritten.
 - [x] T021 Assess browser credentials against static-app security constraints; retain user OAuth in the browser and keep service-account credentials on the bot host.
 - [x] T022 Update canonical behaviour specs, version, changelog and CLI installation guide.
-- [x] T023 Confirm the complete quality gate and branch CI after the final mocked CLI entry-point tests. Build, lint, React Doctor, 221 unit-test files (1,864 tests), and 147 E2E tests passed. Dependency fixes within existing majors reduced the full-tree audit from 32 findings (including 2 critical) to 18 (4 low, 13 moderate, 1 high).
+- [x] T023 Confirm the complete quality gate and branch CI after the final mocked CLI entry-point tests. Build, lint, React Doctor, 221 unit-test files (1,864 tests), and 147 E2E tests passed on the dependency-fix commit. Compatible dependency updates reduced the full-tree audit from 32 findings (including 2 critical) to 18; the later jsdom 27.4.0 test-only update clears the remaining high finding and the local high-severity audit gate passes.
 - [x] T024 Refresh the HTML summary after final checks and update the existing draft PR.
-- [ ] T025 Resolve the remaining high parse5 finding. It enters through jsdom 25; the patched parse5 8 line requires jsdom 27, a major upgrade outside the requested patch/minor-only scope.
+- [x] T025 Resolve the remaining high parse5 finding by upgrading test-only jsdom to 27.4.0, which supports the project’s Node 25 runtime and uses patched parse5 8.1.1; rerun the full branch CI suite.
